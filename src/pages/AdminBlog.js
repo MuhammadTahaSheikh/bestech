@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
 import { createBlog, deleteBlogBySlug, fetchBlogs, updateBlog } from '../utils/blogApi';
+import { blogContentToHtml, isBlogContentEmpty } from '../utils/blogContent';
+import RichTextEditor from '../components/RichTextEditor';
 
 const Page = styled.div`
   min-height: 100vh;
@@ -223,7 +225,7 @@ const AdminBlog = () => {
     setForm({
       title: blog.title || '',
       excerpt: blog.excerpt || '',
-      content: blog.content || '',
+      content: blogContentToHtml(blog.content),
       author: blog.author || '',
       category: blog.category || ''
     });
@@ -240,7 +242,7 @@ const AdminBlog = () => {
   const onSubmit = async (evt) => {
     evt.preventDefault();
 
-    if (!form.title.trim() || !form.excerpt.trim() || !form.content.trim()) {
+    if (!form.title.trim() || !form.excerpt.trim() || isBlogContentEmpty(form.content)) {
       setError(true);
       setMessage('Title, excerpt, and content are required.');
       return;
@@ -332,13 +334,11 @@ const AdminBlog = () => {
             </div>
 
             <div>
-              <Label htmlFor="content">Content</Label>
-              <TextArea
-                id="content"
+              <Label as="span">Content</Label>
+              <RichTextEditor
                 value={form.content}
-                onChange={(e) => updateField('content', e.target.value)}
+                onChange={(html) => updateField('content', html)}
                 placeholder="Write full blog content"
-                style={{ minHeight: 220 }}
               />
             </div>
 

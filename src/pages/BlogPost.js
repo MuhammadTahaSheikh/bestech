@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Link, useParams } from 'react-router-dom';
 import { assetUrl, fetchBlogs } from '../utils/blogApi';
+import { blogContentToHtml } from '../utils/blogContent';
 
 const Page = styled.div`
   min-height: 100vh;
@@ -51,30 +52,84 @@ const Title = styled.h1`
   font-size: clamp(1.75rem, 4vw, 2.4rem);
 `;
 
-const Paragraph = styled.p`
+const Content = styled.div`
   color: ${(props) => props.theme.colors.gray[800]};
-  margin-bottom: 1rem;
-  white-space: pre-wrap;
-`;
+  overflow-wrap: anywhere;
 
-const Heading = styled.h2`
-  margin: 1.6rem 0 0.7rem;
-  font-size: 1.35rem;
-`;
+  p {
+    margin-bottom: 1rem;
+  }
 
-const Subheading = styled.h3`
-  margin: 1.25rem 0 0.55rem;
-  font-size: 1.1rem;
-`;
+  h2 {
+    margin: 1.6rem 0 0.7rem;
+    font-size: 1.35rem;
+  }
 
-const List = styled.ul`
-  margin: 0 0 1rem 1.1rem;
-  color: ${(props) => props.theme.colors.gray[800]};
+  h3 {
+    margin: 1.25rem 0 0.55rem;
+    font-size: 1.1rem;
+  }
+
+  h4 {
+    margin: 1.1rem 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1rem;
+    padding-left: 1.4rem;
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
 
   li {
     margin-bottom: 0.45rem;
     line-height: 1.7;
   }
+
+  a {
+    color: ${(props) => props.theme.colors.primary};
+    text-decoration: underline;
+  }
+
+  blockquote {
+    margin: 0 0 1rem;
+    padding-left: 1rem;
+    border-left: 4px solid ${(props) => props.theme.colors.gray[300]};
+  }
+
+  pre {
+    margin: 0 0 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    background: ${(props) => props.theme.colors.gray[900]};
+    color: ${(props) => props.theme.colors.gray[50]};
+    white-space: pre-wrap;
+  }
+
+  /* Classes the editor writes for alignment and nested list items */
+  .ql-align-center {
+    text-align: center;
+  }
+
+  .ql-align-right {
+    text-align: right;
+  }
+
+  .ql-align-justify {
+    text-align: justify;
+  }
+
+  ${[1, 2, 3, 4, 5, 6, 7, 8]
+    .map((level) => `.ql-indent-${level} { margin-left: ${level * 1.5}rem; }`)
+    .join('\n')}
 `;
 
 const Wrap = styled.div`
@@ -97,76 +152,6 @@ const getDate = (value) =>
     month: 'short',
     day: 'numeric'
   });
-
-const isBulletLine = (line) => /^[•\-*]\s+/.test(line);
-
-function headingLevel(line) {
-  if (!line || isBulletLine(line) || line.length > 110) return 0;
-  if (/^Way \d+\b/.test(line)) return 2;
-  if (/^(Before you export|Frequently asked questions|Final thoughts)\b/.test(line)) return 2;
-  if (line.endsWith(':') && line.length <= 80) return 3;
-  if (line.endsWith('?') && line.length <= 90 && !line.includes('. ')) return 3;
-  return 0;
-}
-
-function renderContent(content) {
-  const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
-  const nodes = [];
-  let index = 0;
-  let key = 0;
-
-  while (index < lines.length) {
-    const line = lines[index].trim();
-    if (!line) {
-      index += 1;
-      continue;
-    }
-
-    if (isBulletLine(line)) {
-      const items = [];
-      while (index < lines.length && isBulletLine(lines[index].trim())) {
-        items.push(lines[index].trim().replace(/^[•\-*]\s+/, ''));
-        index += 1;
-      }
-      nodes.push(
-        <List key={key}>
-          {items.map((item, itemIndex) => (
-            <li key={itemIndex}>{item}</li>
-          ))}
-        </List>
-      );
-      key += 1;
-      continue;
-    }
-
-    const level = headingLevel(line);
-    if (level === 2) {
-      nodes.push(<Heading key={key}>{line}</Heading>);
-      key += 1;
-      index += 1;
-      continue;
-    }
-    if (level === 3) {
-      nodes.push(<Subheading key={key}>{line}</Subheading>);
-      key += 1;
-      index += 1;
-      continue;
-    }
-
-    const paragraph = [line];
-    index += 1;
-    while (index < lines.length) {
-      const next = lines[index].trim();
-      if (!next || isBulletLine(next) || headingLevel(next)) break;
-      paragraph.push(next);
-      index += 1;
-    }
-    nodes.push(<Paragraph key={key}>{paragraph.join(' ')}</Paragraph>);
-    key += 1;
-  }
-
-  return nodes;
-}
 
 const BlogPost = () => {
   const { slug } = useParams();
@@ -213,7 +198,7 @@ const BlogPost = () => {
               {post.category} · {post.author} · {getDate(post.createdAt)}
             </Meta>
             <Title>{post.title}</Title>
-            {renderContent(post.content)}
+            <Content dangerouslySetInnerHTML={{ __html: blogContentToHtml(post.content) }} />
           </Body>
         </Container>
       ) : null}
