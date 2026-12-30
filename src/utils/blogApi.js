@@ -64,6 +64,32 @@ export async function updateBlog(formData) {
   return parseResponse(res, url);
 }
 
+async function postBlogImage(formData, signal) {
+  const url = `${getApiBase()}/blog_image_upload.php`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: formData,
+    signal
+  });
+  const data = await parseResponse(res, url);
+  return assetUrl(data.url);
+}
+
+/** Uploads an image for use inside a post and returns its URL. */
+export function uploadBlogImage(file, signal) {
+  const fd = new FormData();
+  fd.append('image', file);
+  return postBlogImage(fd, signal);
+}
+
+/** Copies a (temporary) Google Docs image link to our server and returns the new URL. */
+export function copyGoogleDocsImage(src) {
+  const fd = new FormData();
+  fd.append('url', src);
+  return postBlogImage(fd);
+}
+
 export async function deleteBlogBySlug(slug) {
   const url = `${getApiBase()}/blog_delete.php`;
   const res = await fetch(url, {

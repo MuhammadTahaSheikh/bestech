@@ -1,87 +1,200 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import styled from 'styled-components';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import { CKEditor } from '@ckeditor/ckeditor5-react';
+import {
+  Alignment,
+  Autoformat,
+  BlockQuote,
+  Bold,
+  ClassicEditor,
+  Code,
+  CodeBlock,
+  Essentials,
+  FontBackgroundColor,
+  FontColor,
+  Heading,
+  HorizontalLine,
+  Image,
+  ImageCaption,
+  ImageInsert,
+  ImageResize,
+  ImageStyle,
+  ImageTextAlternative,
+  ImageToolbar,
+  ImageUpload,
+  Indent,
+  Italic,
+  Link,
+  LinkImage,
+  List,
+  Paragraph,
+  PasteFromOffice,
+  RemoveFormat,
+  Strikethrough,
+  Table,
+  TableToolbar,
+  Underline
+} from 'ckeditor5';
+import 'ckeditor5/ckeditor5.css';
+import { blogContentStyles } from '../styles/blogContentStyles';
+import { externalImageHosts } from '../utils/blogContent';
+import { BlogImages, CleanPastedStyles } from '../utils/blogEditorPlugins';
 
-// Kept outside the component: Quill rebuilds the editor whenever these change identity.
-const MODULES = {
-  toolbar: [
-    [{ header: [2, 3, 4, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ color: [] }, { background: [] }],
-    [{ list: 'ordered' }, { list: 'bullet' }, { indent: '-1' }, { indent: '+1' }],
-    [{ align: [] }],
-    ['blockquote', 'code-block', 'link'],
-    ['clean']
+const CONFIG = {
+  licenseKey: 'GPL',
+  plugins: [
+    Alignment,
+    Autoformat,
+    BlockQuote,
+    BlogImages,
+    Bold,
+    CleanPastedStyles,
+    Code,
+    CodeBlock,
+    Essentials,
+    FontBackgroundColor,
+    FontColor,
+    Heading,
+    HorizontalLine,
+    Image,
+    ImageCaption,
+    ImageInsert,
+    ImageResize,
+    ImageStyle,
+    ImageTextAlternative,
+    ImageToolbar,
+    ImageUpload,
+    Indent,
+    Italic,
+    Link,
+    LinkImage,
+    List,
+    Paragraph,
+    PasteFromOffice,
+    RemoveFormat,
+    Strikethrough,
+    Table,
+    TableToolbar,
+    Underline
   ],
-  clipboard: { matchVisual: false }
+  toolbar: {
+    items: [
+      'undo',
+      'redo',
+      '|',
+      'heading',
+      '|',
+      'bold',
+      'italic',
+      'underline',
+      'strikethrough',
+      'fontColor',
+      'fontBackgroundColor',
+      'removeFormat',
+      '|',
+      'link',
+      'insertImage',
+      'insertTable',
+      'blockQuote',
+      'codeBlock',
+      'horizontalLine',
+      '|',
+      'alignment',
+      'bulletedList',
+      'numberedList',
+      'outdent',
+      'indent'
+    ],
+    shouldNotGroupWhenFull: true
+  },
+  // The post title is the page's h1, so pasted h1 headings become h2.
+  heading: {
+    options: [
+      { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+      { model: 'heading2', view: 'h2', upcastAlso: ['h1'], title: 'Heading', class: 'ck-heading_heading2' },
+      { model: 'heading3', view: 'h3', title: 'Subheading', class: 'ck-heading_heading3' },
+      { model: 'heading4', view: 'h4', upcastAlso: ['h5', 'h6'], title: 'Small heading', class: 'ck-heading_heading4' }
+    ]
+  },
+  image: {
+    insert: { integrations: ['upload', 'url'], type: 'auto' },
+    upload: { types: ['jpeg', 'png', 'gif', 'webp'] },
+    styles: { options: ['inline', 'alignLeft', 'block', 'alignRight'] },
+    toolbar: [
+      'imageStyle:inline',
+      'imageStyle:alignLeft',
+      'imageStyle:block',
+      'imageStyle:alignRight',
+      '|',
+      'toggleImageCaption',
+      'imageTextAlternative',
+      'linkImage'
+    ]
+  },
+  table: { contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells'] },
+  link: { addTargetToExternalLinks: true, defaultProtocol: 'https://' }
 };
 
-// Images are left out on purpose: Quill embeds them as base64 inside the post content.
-const FORMATS = [
-  'header',
-  'bold',
-  'italic',
-  'underline',
-  'strike',
-  'color',
-  'background',
-  'list',
-  'indent',
-  'align',
-  'blockquote',
-  'code-block',
-  'link'
-];
-
 const Wrapper = styled.div`
-  .ql-toolbar.ql-snow {
-    border-color: ${(props) => props.theme.colors.gray[300]};
-    border-radius: 8px 8px 0 0;
+  .ck.ck-editor__editable_inline {
+    min-height: 320px;
+    max-height: 70vh;
+    padding: 0.75rem 1rem;
+    ${blogContentStyles}
   }
 
-  .ql-container.ql-snow {
-    border-color: ${(props) => props.theme.colors.gray[300]};
-    border-radius: 0 0 8px 8px;
-    font-family: inherit;
+  /* Sizes from the site's global heading styles would otherwise leak into the heading menu */
+  .ck.ck-heading-dropdown .ck-button__label {
     font-size: 1rem;
-  }
-
-  .ql-editor {
-    min-height: 260px;
-    max-height: 600px;
-    overflow-y: auto;
-    line-height: 1.7;
-    color: ${(props) => props.theme.colors.gray[900]};
-  }
-
-  .ql-editor p,
-  .ql-editor ul,
-  .ql-editor ol {
-    margin-bottom: 0.75rem;
-  }
-
-  .ql-editor.ql-blank::before {
-    font-style: normal;
-    color: ${(props) => props.theme.colors.gray[500]};
-  }
-
-  .ql-tooltip {
-    z-index: 5;
   }
 `;
 
-const RichTextEditor = ({ value, onChange, placeholder }) => (
-  <Wrapper>
-    <ReactQuill
-      theme="snow"
-      value={value}
-      onChange={onChange}
-      modules={MODULES}
-      formats={FORMATS}
-      placeholder={placeholder}
-    />
-  </Wrapper>
-);
+const Notice = styled.p`
+  margin: 0.5rem 0 0;
+  color: ${(props) => (props.$error ? '#b91c1c' : '#92400e')};
+  font-size: 0.9rem;
+`;
+
+const RichTextEditor = ({ value, onChange, onBusyChange, placeholder }) => {
+  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const config = useMemo(() => ({ ...CONFIG, placeholder }), [placeholder]);
+  const hosts = useMemo(() => externalImageHosts(value), [value]);
+
+  const onReady = (editor) => {
+    const pending = editor.plugins.get('PendingActions');
+    const update = () => {
+      setBusy(pending.hasAny);
+      onBusyChange?.(pending.hasAny);
+    };
+    pending.on('change:hasAny', update);
+    update();
+  };
+
+  return (
+    <Wrapper>
+      <CKEditor
+        editor={ClassicEditor}
+        config={config}
+        data={value}
+        onReady={onReady}
+        onChange={(event, editor) => onChange(editor.getData())}
+        onError={() => setLoadError(true)}
+      />
+      {loadError ? (
+        <Notice $error role="alert">
+          The editor hit a problem. Copy your text somewhere safe, then refresh the page.
+        </Notice>
+      ) : null}
+      {busy ? <Notice role="status">Uploading images…</Notice> : null}
+      {!busy && hosts.length > 0 ? (
+        <Notice role="status">
+          Some images are still hosted on {hosts.join(', ')} and may stop working. Replace them with your own
+          uploaded copies.
+        </Notice>
+      ) : null}
+    </Wrapper>
+  );
+};
 
 export default RichTextEditor;

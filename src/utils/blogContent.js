@@ -1,7 +1,7 @@
 import DOMPurify from 'dompurify';
 
 // Rich text from the editor always starts with one of these block tags.
-const HTML_START = /^\s*<(p|h[1-6]|ul|ol|blockquote|pre)[\s>]/i;
+const HTML_START = /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|figure|table|hr|div)[\s>]/i;
 
 const isBulletLine = (line) => /^[•\-*]\s+/.test(line);
 
@@ -73,8 +73,23 @@ export function blogContentToHtml(content) {
   return DOMPurify.sanitize(html, { ADD_ATTR: ['target'] });
 }
 
-/** True when editor HTML has no visible text (an empty editor yields "<p><br></p>"). */
+/** True when editor HTML has no visible text or images. */
 export function isBlogContentEmpty(html) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  return !doc.body.textContent.trim();
+  return !doc.body.textContent.trim() && !doc.querySelector('img');
+}
+
+/** Other websites that a post's images are loaded from. */
+export function externalImageHosts(html) {
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  const own = [window.location.host, new URL(process.env.REACT_APP_API_BASE || '/api', window.location.origin).host];
+  const hosts = Array.from(doc.querySelectorAll('img[src]'), (img) => {
+    try {
+      const url = new URL(img.getAttribute('src'), window.location.origin);
+      return /^https?:$/.test(url.protocol) ? url.host : '';
+    } catch {
+      return '';
+    }
+  });
+  return Array.from(new Set(hosts)).filter((host) => host && !own.includes(host));
 }

@@ -143,6 +143,7 @@ const AdminBlog = () => {
   const [blogs, setBlogs] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [imagesUploading, setImagesUploading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
   const [editingSlug, setEditingSlug] = useState('');
@@ -338,6 +339,7 @@ const AdminBlog = () => {
               <RichTextEditor
                 value={form.content}
                 onChange={(html) => updateField('content', html)}
+                onBusyChange={setImagesUploading}
                 placeholder="Write full blog content"
               />
             </div>
@@ -369,8 +371,8 @@ const AdminBlog = () => {
             </div>
 
             <Actions>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? 'Saving…' : editingSlug ? 'Update Blog' : 'Publish Blog'}
+              <Button type="submit" disabled={submitting || imagesUploading}>
+                {submitting ? 'Saving…' : imagesUploading ? 'Uploading images…' : editingSlug ? 'Update Blog' : 'Publish Blog'}
               </Button>
               <Secondary type="button" onClick={clearFormAndImage} disabled={submitting}>
                 Clear Form

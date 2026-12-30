@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { Link, useParams } from 'react-router-dom';
 import { assetUrl, fetchBlogs } from '../utils/blogApi';
 import { blogContentToHtml } from '../utils/blogContent';
+import { blogContentStyles } from '../styles/blogContentStyles';
 
 // Navbar width without its side padding.
 const contentWidth = ({ theme }) =>
@@ -72,83 +73,7 @@ const Title = styled.h1`
 `;
 
 const Content = styled.div`
-  color: ${(props) => props.theme.colors.gray[800]};
-  overflow-wrap: anywhere;
-
-  p {
-    margin-bottom: 1rem;
-  }
-
-  h2 {
-    margin: 1.6rem 0 0.7rem;
-    font-size: 1.35rem;
-  }
-
-  h3 {
-    margin: 1.25rem 0 0.55rem;
-    font-size: 1.1rem;
-  }
-
-  h4 {
-    margin: 1.1rem 0 0.5rem;
-    font-size: 1rem;
-  }
-
-  ul,
-  ol {
-    margin: 0 0 1rem;
-    padding-left: 1.4rem;
-  }
-
-  ul {
-    list-style: disc;
-  }
-
-  ol {
-    list-style: decimal;
-  }
-
-  li {
-    margin-bottom: 0.45rem;
-    line-height: 1.7;
-  }
-
-  a {
-    color: ${(props) => props.theme.colors.primary};
-    text-decoration: underline;
-  }
-
-  blockquote {
-    margin: 0 0 1rem;
-    padding-left: 1rem;
-    border-left: 4px solid ${(props) => props.theme.colors.gray[300]};
-  }
-
-  pre {
-    margin: 0 0 1rem;
-    padding: 0.9rem 1rem;
-    border-radius: 8px;
-    background: ${(props) => props.theme.colors.gray[900]};
-    color: ${(props) => props.theme.colors.gray[50]};
-    white-space: pre-wrap;
-  }
-
-  /* Classes the editor writes for alignment and nested list items */
-  .ql-align-center {
-    text-align: center;
-  }
-
-  .ql-align-right {
-    text-align: right;
-  }
-
-  .ql-align-justify {
-    text-align: justify;
-  }
-
-  ${[1, 2, 3, 4, 5, 6, 7, 8]
-    .map((level) => `.ql-indent-${level} { margin-left: ${level * 1.5}rem; }`)
-    .join('\n')}
+  ${blogContentStyles}
 `;
 
 const Wrap = styled.div`
