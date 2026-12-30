@@ -4,14 +4,31 @@ import { Link, useParams } from 'react-router-dom';
 import { assetUrl, fetchBlogs } from '../utils/blogApi';
 import { blogContentToHtml } from '../utils/blogContent';
 
+// Navbar width without its side padding.
+const contentWidth = ({ theme }) =>
+  `calc(${theme.layout.containerMaxWidth} - 2 * ${theme.layout.containerPadding})`;
+
 const Page = styled.div`
   min-height: 100vh;
-  padding: 2rem 1rem 4rem;
+  /* Side padding matches the navbar so the post lines up with the logo and booking button */
+  padding: 2rem ${(props) => props.theme.layout.containerPadding} 4rem;
   background: ${(props) => props.theme.colors.gray[50]};
+
+  @media (max-width: ${(props) => props.theme.breakpoints.lg}) {
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  @media (max-width: ${(props) => props.theme.breakpoints.md}) {
+    padding: 2rem 1rem 4rem;
+  }
+
+  @media (max-width: ${(props) => props.theme.breakpoints.sm}) {
+    padding: 1.5rem 0.75rem 3rem;
+  }
 `;
 
 const Container = styled.article`
-  max-width: 760px;
+  max-width: ${contentWidth};
   margin: 0 auto;
   background: ${(props) => props.theme.colors.white};
   border-radius: 16px;
@@ -29,6 +46,8 @@ const Back = styled(Link)`
 const Cover = styled.img`
   width: 100%;
   height: auto;
+  max-height: 80vh;
+  object-fit: contain;
   display: block;
   background: ${(props) => props.theme.colors.gray[100]};
 `;
@@ -133,7 +152,7 @@ const Content = styled.div`
 `;
 
 const Wrap = styled.div`
-  max-width: 760px;
+  max-width: ${contentWidth};
   margin: 0 auto;
 `;
 
